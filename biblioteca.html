@@ -319,6 +319,10 @@ var PRODS={
   'vaso':{n:'Vaso de vidrio',f:'prod-vaso-bambu.png'},
   'funda':{n:'Funda',f:'prod-funda-celular.png'},
   'llavero':{n:'Llavero',f:'prod-llavero.png'},
+  'placa':{n:'Placa',f:'prod-placa.png'},
+  'placanfc':{n:'Placa NFC',f:'prod-placa-nfc.png'},
+  'collar':{n:'Collar + Placa',f:'prod-collar-placa.png'},
+  'portavasos':{n:'Portavasos',f:'prod-portavasos.png'},
   'esfera':{n:'Esfera',e:'🎄'},
   'pelota':{n:'Pelota',e:'⚾'},
   'playera':{n:'Playera',f:'prod-playera.png'},
@@ -332,7 +336,7 @@ var PRODS={
 };
 var LIB={
   bebidas:{titulo:'Bebidas', sets:[
-    {rena:'¡Arf! Que tu taza y tu termo duren mucho 🐾', prods:['taza','termo'], tips:[
+    {rena:'¡Arf! Que tu taza y tu termo duren mucho 🐾', prods:['taza','termo','portavasos'], tips:[
       {i:'☕',t:'Aptos para bebidas frías y calientes.'},
       {i:'🧼',t:'Lava a mano con jabón suave.'},
       {i:'🚫',t:'No lo metas al lavavajillas, horno ni microondas.'},
@@ -354,7 +358,13 @@ var LIB={
       {i:'🧽',t:'Limpia con un paño suave y seco.'},
       {i:'☀️',t:'No la expongas a calor extremo ni a luz solar directa prolongada.'},
       {i:'💥',t:'Evita golpes o caídas para proteger la pintura.'},
-      {i:'📦',t:'Guárdala en un lugar seco y fresco.'}]}
+      {i:'📦',t:'Guárdala en un lugar seco y fresco.'}]},
+    {rena:'¡Woof! Para que luzcan en cada paseo 🐾', prods:['placa','placanfc','collar'], tips:[
+      {i:'🦮',t:'Esta pieza es un accesorio decorativo: evita enganchar la correa de paseo en ella para proteger su estructura.'},
+      {i:'☀️',t:'Manténla alejada de temperaturas extremas y de la luz solar directa prolongada para conservar la calidad de sus materiales.'},
+      {i:'🌧️',t:'Retírala antes del baño o la lluvia; la pieza no está diseñada para sumergirse en agua.'},
+      {i:'📦',t:'Guárdala en un lugar seguro cuando no esté en uso, para prevenir daños o mordeduras accidentales.'},
+      {i:'🧽',t:'Límpiala únicamente con un paño suave y ligeramente húmedo, evitando por completo el uso de químicos o abrasivos.'}]}
   ]},
   prendas:{titulo:'Prendas', sets:[
     {rena:'¡Woof! Lavados suaves, colores felices 🐾', prods:['playera','hoodie','tote'], tips:[
