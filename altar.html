@@ -230,9 +230,9 @@ a.door-cta{text-decoration:none;text-align:center;}
     <div class="modal-body">
       <div class="bubble-wrap">
         <svg class="bubble-tail" width="22" height="10" viewBox="0 0 22 10"><path d="M0,10 L10,0 L22,10 Z" fill="#F5E9D8" stroke="rgba(193,123,74,.2)" stroke-width="1.5"/></svg>
-        <div class="bubble-box"><b>¡Arf!</b> Si recuerdas a una mascota que ya no está, enciende una vela por ella. Puedes escribir su nombre, si quieres. La vela te acompañará unas horas. 🕯️</div>
+        <div class="bubble-box"><b>¡Arf!</b> Si recuerdas a una mascota que ya no está, enciende una vela por ella. Puedes escribir su nombre, si quieres, en una sola palabra. Tu vela se verá encendida para todos los que visiten el altar durante unas horas, y su nombre también. 🕯️</div>
       </div>
-      <input id="vela-nombre" class="vela-in" type="text" maxlength="24" placeholder="Nombre de tu mascota (opcional)" autocomplete="off">
+      <input id="vela-nombre" class="vela-in" type="text" maxlength="15" placeholder="Su nombre, una sola palabra (opcional)" autocomplete="off" autocapitalize="words">
       <button class="door-cta" onclick="encenderMesa()">Encender mi vela 🕯️</button>
     </div>
   </div>
@@ -313,6 +313,26 @@ var RETRATOS=[
   {slot:13, img:'Simba.jpg',   nombre:'Simba',   vela:'2026-11-04'}
 ];
 var DIAS_VELA=15;   /* días que dura encendida una vela antes de apagarse */
+/* ══ VELAS COMPARTIDAS (Firebase Realtime Database, por REST) ══
+   Todos los visitantes ven las mismas velas. Si la nube no responde, la sala sigue funcionando en tu dispositivo. */
+var NUBE_URL='https://museo-pigmentos-default-rtdb.firebaseio.com';
+var NUBE={
+  get:function(p,cb){ try{ fetch(NUBE_URL+p+'.json').then(function(r){ return r.json(); }).then(function(d){ cb(d||{}); }).catch(function(){}); }catch(e){} },
+  put:function(p,v,cb){ try{ fetch(NUBE_URL+p+'.json',{method:'PUT',body:JSON.stringify(v)}).then(function(r){ if(cb)cb(r.ok); }).catch(function(){ if(cb)cb(false); }); }catch(e){ if(cb)cb(false); } }
+};
+var NUBE_CADA=20000;   /* cada cuántos ms se pregunta por velas nuevas */
+/* nombres: una sola palabra, solo letras, y sin palabras ofensivas (lista básica: amplíala cuando quieras) */
+var BLOQ_EXACTAS=['puta','puto','putas','putos','pene','verga','vergas','pito','culo','culos','cono','cabron','cabrona','mierda','joder','pinche','pendejo','pendeja','idiota','estupido','estupida','imbecil','zorra','maricon','marica','joto','nazi','hitler','violador','asesino','suicida','matar','chingar','chingada','chingado','chinga','coger','mamon','mamada','sexo','porno','tetas','teta','tetona','fuck','shit','bitch','dick','cock','pussy','cunt','nigger','nigga','fag','slut','whore','rape','rapist','kill','sex','porn'];
+var BLOQ_PARTES=['chingad','pendej','cabron','mierda','malparid','hijueputa','follar','violad','maricon','mamada','nigger','faggot','fuck','shit','bitch','pussy','whore','hitler','nazi'];
+function limpiarNombre(raw){
+  var w=String(raw||'').trim().split(/\s+/)[0]||'';
+  var plano=w.toLowerCase().normalize?w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''):w.toLowerCase();
+  plano=plano.replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/7/g,'t').replace(/@/g,'a').replace(/\$/g,'s').replace(/[^a-z]/g,'');
+  if(BLOQ_EXACTAS.indexOf(plano)>=0) return '';
+  for(var i=0;i<BLOQ_PARTES.length;i++){ if(plano.indexOf(BLOQ_PARTES[i])>=0) return ''; }
+  var ok=w.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g,'').slice(0,15);
+  return ok;
+}
 
 /* ══ MEDIDAS (unidades = píxeles de tus PNG de 3840×2419) ══ */
 var CW=3840, CH=2419, WORLD_H=2419;
@@ -405,12 +425,12 @@ var TIERS=[
   {n:4,s:1.0,base:1721,L:560, R:3280}
 ];
 var state={};
-try{ state=JSON.parse(localStorage.getItem('altar_velas_v2')||'{}'); }catch(e){}
-function saveState(){ try{ localStorage.setItem('altar_velas_v2',JSON.stringify(state)); }catch(e){} }
+try{ state=JSON.parse(localStorage.getItem('altar_velas_v3')||'{}'); }catch(e){}
+var remote={};   /* velas encendidas por cualquier visitante (viene de la nube) */
+function saveState(){ try{ localStorage.setItem('altar_velas_v3',JSON.stringify(state)); }catch(e){} }
 var RET={}; RETRATOS.forEach(function(r){ RET[r.slot]=r; });
 function isLit(n){
-  if(state[n]===-1) return false;
-  var r=RET[n], base=(r&&r.vela)?Date.parse(r.vela):0, t=Math.max(base||0,state[n]||0);
+  var r=RET[n], base=(r&&r.vela)?Date.parse(r.vela):0, t=Math.max(base||0,state[n]||0,remote[n]||0);
   return !!t && (Date.now()-t)<DIAS_VELA*864e5;
 }
 var SLOTS={}, slotN=0;
@@ -453,10 +473,20 @@ function refresh(n,anim){
 }
 function encender(n){
   hideFrase();
-  /* tocar una vela encendida la apaga; tocarla apagada la enciende */
-  if(isLit(n)){ state[n]=-1; saveState(); refresh(n,false); }
-  else { state[n]=Date.now(); saveState(); refresh(n,true); }
+  if(isLit(n)){ showMsg('¡Guau! Esta vela ya está encendida. Gracias por acompañar. 🐾',4000); return; }
+  state[n]=Date.now(); saveState(); refresh(n,true);
+  NUBE.put('/velas/'+n,{'.sv':'timestamp'},function(ok){
+    if(ok){ remote[n]=Date.now(); }
+    else { delete state[n]; saveState(); cargarVelas(); }   /* otra persona la encendió justo antes, o no hay conexión */
+  });
 }
+function cargarVelas(){
+  NUBE.get('/velas',function(d){
+    remote=d;
+    for(var n in SLOTS){ var antes=SLOTS[n].items[0].classList.contains('lit'); refresh(n,false); if(!antes&&isLit(+n)) refresh(+n,true); }
+  });
+}
+cargarVelas();
 
 /* ── ARCO DE SALIDA ── (el PNG nuevo, sin piso, en lienzo de 3840×2419; si el archivo es el viejo de 5:1 también lo entiende) */
 (function(){
@@ -506,7 +536,7 @@ var FLOR_BB=[3363,1609,3535,1776], RAMO_BB=[2284,715,2548,911];
   tile(FILES.mesa,MX,'z2');
   var g=div('glow lit rena-glow'); put(g,TCX-1100,700,2200,1400); g.innerHTML='<i></i>';
   var DX=[-600,-470,-340,-210,210,340,470,600], SM=.7, HORAS=12, KEYM='altar_mesa_v2', RX=735, RY=110;
-  var list=[]; try{ list=JSON.parse(localStorage.getItem(KEYM)||'[]'); }catch(e){}
+  var list=[];   /* velas sueltas de todos los visitantes (vienen de la nube) */
   var cs=[];
   DX.forEach(function(dx,j){
     var cx=TCX+dx, base=1190+.55*RY*Math.sqrt(1-Math.pow(dx/RX,2))+15;
@@ -524,15 +554,32 @@ var FLOR_BB=[3363,1609,3535,1776], RAMO_BB=[2284,715,2548,911];
       if(lit&&anim&&which===j){ c.gl.classList.remove('ig'); void c.gl.offsetWidth; c.gl.classList.add('ig'); }
     });
   }
-  window.encenderMesa=function(){
-    var inp=document.getElementById('vela-nombre'), nombre=(inp.value||'').trim().slice(0,24);
+  function cargarMesa(){
+    NUBE.get('/mesa',function(d){
+      var antes=list.map(function(x){ return x.j+':'+x.t; }).join();
+      list=[]; for(var j=0;j<cs.length;j++){ var e=d['m'+j]; if(e&&e.t) list.push({j:j,t:e.t,n:e.n||''}); }
+      if(list.map(function(x){ return x.j+':'+x.t; }).join()!==antes) paint(false);
+    });
+  }
+  function elegir(){
     var free=-1; for(var j=0;j<cs.length&&free<0;j++){ var e=null; list.forEach(function(x){ if(x.j===j) e=x; }); if(!active(e)) free=j; }
-    if(free<0){ var old=list.slice().sort(function(a,b){return a.t-b.t;})[0]; free=old.j; }
-    list=list.filter(function(x){ return x.j!==free; }); list.push({j:free,t:Date.now(),n:nombre});
-    try{ localStorage.setItem(KEYM,JSON.stringify(list)); }catch(e){}
-    inp.value=''; closeModal('vela'); paint(true,free);
-    showMsg(nombre ? '¡Guau! Tu vela para '+nombre+' ya está encendida. Gracias por recordarle. 🐾' : '¡Guau! Tu vela ya está encendida. Gracias por recordar. 🐾', 5500);
+    if(free<0){ var old=list.slice().sort(function(a,b){return a.t-b.t;})[0]; free=old?old.j:0; }
+    return free;
+  }
+  window.encenderMesa=function(){
+    var inp=document.getElementById('vela-nombre'), nombre=limpiarNombre(inp.value);
+    function intento(vez){
+      var free=elegir(), dato={t:{'.sv':'timestamp'}}; if(nombre) dato.n=nombre;
+      list=list.filter(function(x){ return x.j!==free; }); list.push({j:free,t:Date.now(),n:nombre}); paint(true,free);
+      NUBE.put('/mesa/m'+free,dato,function(ok){
+        if(!ok && vez<2){ NUBE.get('/mesa',function(d){ list=[]; for(var j=0;j<cs.length;j++){ var e=d['m'+j]; if(e&&e.t) list.push({j:j,t:e.t,n:e.n||''}); } intento(vez+1); }); }
+      });
+    }
+    intento(1);
+    inp.value=''; closeModal('vela');
+    showMsg(nombre ? '¡Guau! Tu vela para '+nombre+' ya está encendida, y todos pueden verla. Gracias por recordarle. 🐾' : '¡Guau! Tu vela ya está encendida, y todos pueden verla. Gracias por recordar. 🐾', 5500);
   };
+  cargarMesa(); window.cargarMesa=cargarMesa;
   paint(false);
   /* zona táctil y punto sobre el florero */
   var hs=document.createElement('button'); hs.className='hs nodot'; hs.setAttribute('aria-label','Encender una vela');
@@ -542,6 +589,10 @@ var FLOR_BB=[3363,1609,3535,1776], RAMO_BB=[2284,715,2548,911];
 
 /* ── PENUMBRA: todo lo anterior queda en sombra; solo las velas dan luz ── */
 var shade=div('shade'); shade.id='shade';
+
+/* ── PREGUNTAR POR VELAS NUEVAS ── */
+setInterval(function(){ if(!document.hidden){ cargarVelas(); if(window.cargarMesa) window.cargarMesa(); } },NUBE_CADA);
+document.addEventListener('visibilitychange',function(){ if(!document.hidden){ cargarVelas(); if(window.cargarMesa) window.cargarMesa(); } });
 
 /* ── LUCIÉRNAGAS ── */
 (function(){
