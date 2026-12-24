@@ -250,7 +250,7 @@ footer{position:fixed;bottom:0;left:0;right:0;height:var(--footer);z-index:300;b
         <svg class="bubble-tail" width="22" height="10" viewBox="0 0 22 10"><path d="M0,10 L10,0 L22,10 Z" fill="#F5E9D8" stroke="rgba(193,123,74,.2)" stroke-width="1.5"/></svg>
         <div class="bubble-box" id="prod-modal-rena">¡Guau! 🐾</div>
       </div>
-      <button class="door-cta grn" onclick="irWA()">💬 Cotizar por WhatsApp</button>
+      <button class="door-cta grn" id="btn-cotizar" onclick="irWA()">💬 Cotizar por WhatsApp</button>
       <button class="door-cta" id="btn-abrir-probador" onclick="abrirProbadorDesdeProducto()">✨ Probar en el Probador Mágico</button>
       <button class="door-cta sec" onclick="closeModal('producto');openRenaBot()">🐾 Que Rena me ayude</button>
     </div>
@@ -271,7 +271,7 @@ footer{position:fixed;bottom:0;left:0;right:0;height:var(--footer);z-index:300;b
       </div>
       <div class="cat-chip">Para Llevar</div>
       <div class="prod-info-name">Placa NFC</div>
-      <div class="prod-info-price">$250 MXN</div>
+      <div class="prod-info-price">$230 MXN</div>
       <div class="prod-info-desc">Placa inteligente para el collar — al acercar cualquier celular se abre la plantilla que elijas. Sin app, sin registro. Elige una de las 3 plantillas:</div>
       <div class="nfc-templates">
         <div class="nfc-template">
@@ -291,7 +291,7 @@ footer{position:fixed;bottom:0;left:0;right:0;height:var(--footer);z-index:300;b
         <svg class="bubble-tail" width="22" height="10" viewBox="0 0 22 10"><path d="M0,10 L10,0 L22,10 Z" fill="#F5E9D8" stroke="rgba(193,123,74,.2)" stroke-width="1.5"/></svg>
         <div class="bubble-box">¡Woof! La placa NFC es de mis favoritas — es como darle un <b>superpoder digital</b> a tu mascota. ¡Solo acerca el celular y magia! 🐾</div>
       </div>
-      <button class="door-cta grn" onclick="window.open('https://wa.me/526241263124?text='+encodeURIComponent('Hola! Me interesa cotizar una Placa NFC 🐾 ¿Qué plantilla me recomiendas?'),'_blank')">💬 Cotizar por WhatsApp</button>
+      <button class="door-cta grn" onclick="irConstructor('placa-nfc')">🛠️ Armar placa NFC</button>
       <button class="door-cta sec" onclick="closeModal('nfc');openModal('rena-bot')">🐾 Que Rena me ayude</button>
     </div>
   </div>
@@ -408,11 +408,11 @@ var PRODUCTOS = {
   /* LLEVAR */
   'llavero':           {nombre:'Llavero Acrílico',       emoji:'🔑',cat:'Para Llevar',  precio:'$300 MXN',      shape:'charm',  probador:true,  nfc:false,desc:'Llavero de acrílico de 8cm de diámetro con el retrato personalizado de tu mascota.',                                                                                                                                      wa:'Hola! Me interesa cotizar un Llavero personalizado 🐾'},
   'funda-celular':     {nombre:'Funda de Celular',       emoji:'📱',cat:'Para Llevar',  precio:'$600 MXN',      shape:'charm',  probador:true,  nfc:false,desc:'Funda personalizada para celular con el retrato ilustrado de tu mascota. Tu mascota siempre en la mano.',                                                                                                                  wa:'Hola! Me interesa cotizar una Funda de Celular personalizada 🐾'},
-  'placa':             {nombre:'Placa Personalizada',    emoji:'🏷️',cat:'Para Llevar',  precio:'$130 MXN',      shape:'charm',  probador:false, nfc:false,desc:'Placa de identificación para collar grabada con el nombre de tu mascota. Algunos modelos incluyen número de celular adicional.',                                                                                           wa:'Hola! Me interesa cotizar una Placa Personalizada 🐾'},
-  'collar-placa':      {nombre:'Collar + Placa',         tag:'Collar + Placa',          emoji:'🦮',cat:'Para Llevar', precio:'$230 MXN', shape:'charm', probador:false, nfc:false, nota:true,
+  'placa':             {builder:'placa-simple',cta:'Armar placa',nombre:'Placa Personalizada',    emoji:'🏷️',cat:'Para Llevar',  precio:'$130 MXN',      shape:'charm',  probador:false, nfc:false,desc:'Placa de identificación para collar grabada con el nombre de tu mascota. Algunos modelos incluyen número de celular adicional.',                                                                                           wa:'Hola! Me interesa cotizar una Placa Personalizada 🐾'},
+  'collar-placa':      {builder:'collar',cta:'Armar collar',nombre:'Collar + Placa',         tag:'Collar + Placa',          emoji:'🦮',cat:'Para Llevar', precio:'$230 MXN', shape:'charm', probador:false, nfc:false, nota:true,
                         desc:'Collar artesanal con placa de identificación incluida. Personalizado con el nombre de tu mascota ✨ Depósito 50% ($115 MXN) para apartar. Se lanzan colecciones por temporada y drops especiales — piezas únicas.',
                         wa:'Hola! Me interesa cotizar un Collar con Placa personalizado 🐾'},
-  'placa-nfc':         {nombre:'Placa NFC',              emoji:'📡',cat:'Para Llevar',  precio:'$250 MXN',      shape:'charm',  probador:false, nfc:true,  desc:'',                                                                                                                                                                                                                       wa:'Hola! Me interesa cotizar una Placa NFC 🐾'},
+  'placa-nfc':         {builder:'placa-nfc',cta:'Armar placa NFC',nombre:'Placa NFC',              emoji:'📡',cat:'Para Llevar',  precio:'$230 MXN',      shape:'charm',  probador:false, nfc:true,  desc:'',                                                                                                                                                                                                                       wa:'Hola! Me interesa cotizar una Placa NFC 🐾'},
   'libreta':           {nombre:'Libreta Caricatura',     emoji:'📓',cat:'Para Llevar',  precio:'$450 MXN',      shape:'canvas', probador:false,  nfc:false,desc:'Libreta de 15×22cm con 90 hojas blancas. Incluye 1 set de stickers y 1 separador de huellita. Portada con retrato caricatura personalizado.',                                                                            wa:'Hola! Me interesa cotizar una Libreta personalizada 🐾'},
   /* DECORAR */
   'lienzo':            {nombre:'Lienzo Pintado',         emoji:'🖼️',cat:'Para Decorar', precio:'$450–$950 MXN', shape:'canvas', probador:false, nfc:false,desc:'Pintado a mano por Edith. Tamaños: 20×20, 20×25, 20×30, 30×30cm. Tamaños mayores: cotizar por mensaje.',                                                                                                               wa:'Hola! Me interesa cotizar un Lienzo Pintado personalizado 🐾'},
@@ -668,6 +668,8 @@ function openProducto(id){
   document.getElementById('prod-modal-desc').textContent=p.desc;
   document.getElementById('prod-modal-rena').innerHTML=RENA_FRASES[Math.floor(Math.random()*RENA_FRASES.length)];
   document.getElementById('btn-abrir-probador').style.display=p.probador?'block':'none';
+  var bc=document.getElementById('btn-cotizar');
+  bc.textContent=p.builder?'🛠️ '+p.cta:'💬 Cotizar por WhatsApp';
 
   /* Nota especial (collar+placa) */
   var notaEl=document.getElementById('prod-modal-nota');
@@ -693,7 +695,8 @@ function openProducto(id){
 
   openModal('producto');
 }
-function irWA(){var p=PRODUCTOS[_prodActual];if(!p)return;window.open('https://wa.me/526241263124?text='+encodeURIComponent(p.wa),'_blank');}
+function irConstructor(slug){window.open('https://petid.edithbojorquez.com/crear?producto='+slug,'_blank','noopener');}
+function irWA(){var p=PRODUCTOS[_prodActual];if(!p)return;if(p.builder){irConstructor(p.builder);return;}window.open('https://wa.me/526241263124?text='+encodeURIComponent(p.wa),'_blank');}
 function abrirProbadorDesdeProducto(){closeModal('producto');prob_reset();if(_prodActual&&PRODUCTOS[_prodActual]&&PRODUCTOS[_prodActual].probador)prob_seleccionarProducto(_prodActual);openModal('probador');}
 
 /* ── RENA BOT — carga inmediata, función unificada ──────────── */
